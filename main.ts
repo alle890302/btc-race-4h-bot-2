@@ -29,10 +29,12 @@
 // Long only, no leverage, cash never below zero. Deterministic: no clock,
 // no randomness, no environment, no network; all state comes from the bars.
 //
-// Backtested offline (fill model validated against grade-local buy-and-hold):
-// dev net PnL +$26.58, 38 trades, max DD 2.76%, fees $1.93, net PnL at 2x
-// fees +$24.65; per 4h block +$1.47 mean with 22-25 trades in EVERY block
-// (min 22), first half -$5.93 / second half +$22.95 standalone.
+// Backtested offline (fill model validated against grade-local buy-and-hold)
+// and confirmed by grade-local: dev net PnL +$26.55, 38 trades, max DD
+// 2.75%, fees $1.93, net PnL at 2x fees +$22.22; per 4h block (offline
+// backtester, fresh 240-bar runs = the race-window proxy) +$1.46 mean with
+// 22-25 trades in EVERY block (min 22), first half -$5.93 / second half
+// +$22.95 standalone.
 
 import { runBars } from './vendor/makefun-bars.ts';
 import type { BarsState, Batch, OrderInput } from './vendor/makefun-bars.ts';
@@ -50,7 +52,7 @@ const GRID_SIZE_USD = 100;
 const GRID_BUY_DEV_BPS = -40; // vs 60-bar VWAP (typical-price mean)
 const GRID_SELL_GAIN_BPS = 50;
 const GRID_SELL_DEV_BPS = 50;
-const GRID_STOP_BPS = -100;
+const GRID_STOP_BPS = 100;
 const GRID_MAX_HOLD_BARS = 60;
 const RATCHET_DEV_BPS = 80; // vs EMA240
 const RATCHET_WARM_BARS = 60;
@@ -264,20 +266,16 @@ await runBars({
 
     return orders;
 
-    // Sell a lot, topping the quantity up to $101 of value when the lot alone
-    // would fall under the $100 minimum notional (price fell since entry).
+    // Sell a lot at its recorded qty. If the lot alone is worth under the
+    // $100 minimum notional, do NOT top it up from the core position (that
+    // would sell core BTC at a loss to fund a grid exit); wait for a better
+    // price instead, unless selling it empties the whole position (allowed).
     // Returns the raw qty sold (0n when nothing could be sold).
     function sellLot(out: OrderInput[], lotQty: bigint, priceUsd: number, available: bigint): bigint {
       let q = lotQty;
       if (q > available) q = available;
       if (q <= 0n) return 0n;
-      if (qtyBtc(q) * priceUsd < 100) {
-        const topped = qtyRawForUsd(101, priceUsd);
-        if (topped > q && topped <= available) q = topped;
-        else if (q < available && qtyBtc(available) * priceUsd < 100) q = available; // empties position
-        else if (qtyBtc(q) * priceUsd < 100 && q < available) return 0n; // wait for a better price
-      }
-      if (q <= 0n) return 0n;
+      if (qtyBtc(q) * priceUsd < 100 && q < available) return 0n; // wait for a better price
       out.push({ side: 'sell', symbol: SYMBOL, qty: q, max_slippage_bps: MAX_SLIPPAGE_BPS });
       return q;
     }

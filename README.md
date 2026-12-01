@@ -19,13 +19,16 @@ Every order is $100 (the minimum); each round trip pays ~13 bps in fees, slippag
 
 | metric | value |
 |---|---|
-| net PnL | **+$26.58** |
+| net PnL | **+$26.55** |
 | trades | 38 |
-| max drawdown | 2.76% |
+| win rate | 1.000 |
+| max drawdown | 2.75% |
 | fees | $1.93 |
-| net PnL at 2x fees | +$24.65 |
-| per-4h-block PnL | −$6.8 / −$0.2 / +$1.0 / +$1.7 / +$9.0 / +$4.1 (mean +$1.47) |
-| trades per 4h block | 22–25 in every block (min 22) |
+| net PnL at 2x fees | +$22.22 |
+| rejected orders | 0 |
+| determinism | L1 regrade reproduced byte for byte |
+| per-4h-block PnL (offline backtester, fresh 240-bar runs = race proxy) | −$6.8 / −$0.2 / +$1.0 / +$1.7 / +$9.0 / +$4.1 (mean +$1.46) |
+| trades per 4h block (same proxy) | 22–25 in every block (min 22) |
 
 ## Run it
 
